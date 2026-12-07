@@ -54,11 +54,31 @@ Outputs go to `results/`:
 
 ## Results
 
-<!-- Paste the table printed by `python src/backtest.py` here and commit results/equity_curve.png -->
+Run in TradingView's Strategy Tester with the Pine Script version of the same rules ([`tradingview/ema_trend_atr.pine`](tradingview/ema_trend_atr.pine)) on the **MU daily chart, Jun 1984 – Dec 2026**, starting with $10,000, 100% of equity per trade and 0.05% commission per side.
 
-_Run `python src/backtest.py` and paste the printed table here._
+| Metric | Strategy | Buy & hold |
+|---|---|---|
+| Total return | **+341.98%** | +71,880.93% |
+| Annualized return (CAGR) | 3.56% | — |
+| Max drawdown | 37.75% | — |
+| Sharpe ratio | 0.055 | — |
+| Trades | 52 | 1 |
+| Win rate | 50.0% (26 / 52) | — |
+| Average win / average loss | +16.10% / −8.75% | — |
+| Profit factor | 1.639 | — |
+| Largest win / largest loss | +$7,093 / −$4,732 | — |
+| Longest losing streak | 4 trades | — |
 
-Metrics reported: total return, CAGR, Sharpe ratio, max drawdown, number of trades, win rate, average win and loss, profit factor, and exposure (share of days in the market).
+![TradingView equity curve](tradingview/equity_curve.png)
+
+### What the results show
+
+- **The risk management works the way it was designed to.** Winners average about 1.8× the size of losers (+16.1% vs −8.75%), so a 50% win rate is still profitable (profit factor 1.64). This fixes the main problem in the intraday version, where tight stops produced a ~20% win rate and losses.
+- **It badly lags buy-and-hold on MU.** Micron rose roughly 700× over this period. A trend filter that sits out pullbacks and exits on crossovers misses much of a long-term rally like that. A CAGR of 3.56% and a Sharpe ratio near zero mean that, on a risk-adjusted basis, the strategy adds little.
+- **Recent performance is the weakest.** The largest drawdown (about −$18k from the peak) happened in 2022–2025, when MU's large, fast swings kept triggering stops.
+- **Possible next steps:** test it on other stocks and on an index, compare it with a simple 200-day-EMA hold/exit rule, size positions by volatility instead of going all in, and use walk-forward testing so parameters aren't tuned on the same data they're judged on.
+
+The Python version in `src/` uses the same rules and reports the same metrics (`python src/backtest.py`). Its numbers will differ slightly from TradingView's because the two fill orders differently and use different data sources.
 
 ## Limitations
 
