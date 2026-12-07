@@ -1,0 +1,48 @@
+//@version=5
+// EMA trend strategy with ATR stops: same rules as src/strategy.py
+// Use on the DAILY chart of NASDAQ:MU
+strategy("EMA Trend + ATR Stops (MU)", overlay=true,
+     initial_capital=10000, default_qty_type=strategy.percent_of_equity, default_qty_value=100,
+     commission_type=strategy.commission.percent, commission_value=0.05)
+
+fastLen   = input.int(20,  "Fast EMA")
+slowLen   = input.int(50,  "Slow EMA")
+trendLen  = input.int(200, "Trend EMA")
+atrLen    = input.int(14,  "ATR length")
+stopMult  = input.float(2.0, "Stop = ATR x")
+tgtMult   = input.float(4.0, "Target = ATR x")
+coolBars  = input.int(5,   "Bars to wait after a loss")
+
+emaFast  = ta.ema(close, fastLen)
+emaSlow  = ta.ema(close, slowLen)
+emaTrend = ta.ema(close, trendLen)
+atrVal   = ta.atr(atrLen)
+
+// cooldown after a losing trade
+var int lastLossBar = na
+if strategy.closedtrades > strategy.closedtrades[1]
+    if strategy.closedtrades.profit(strategy.closedtrades - 1) < 0
+        lastLossBar := bar_index
+coolingDown = not na(lastLossBar) and bar_index - lastLossBar <= coolBars
+
+entrySignal = ta.crossover(emaFast, emaSlow) and close > emaTrend and not coolingDown
+exitSignal  = emaFast < emaSlow
+
+var float stopPx = na
+var float tgtPx  = na
+
+if entrySignal and strategy.position_size == 0
+    strategy.entry("Long", strategy.long)
+    stopPx := close - stopMult * atrVal
+    tgtPx  := close + tgtMult * atrVal
+
+if strategy.position_size > 0
+    strategy.exit("Stop/Target", "Long", stop=stopPx, limit=tgtPx)
+    if exitSignal
+        strategy.close("Long", comment="Trend exit")
+
+plot(emaFast,  "Fast EMA",  color=color.teal)
+plot(emaSlow,  "Slow EMA",  color=color.orange)
+plot(emaTrend, "Trend EMA", color=color.purple, linewidth=2)
+plot(strategy.position_size > 0 ? stopPx : na, "Stop",   color=color.red,   style=plot.style_linebr)
+plot(strategy.position_size > 0 ? tgtPx  : na, "Target", color=color.green, style=plot.style_linebr)
